@@ -82,6 +82,7 @@ async function createSchema(pool) {
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_intent_id TEXT;
     ALTER TABLE products ADD COLUMN IF NOT EXISTS new_arrival INTEGER DEFAULT 0;
     ALTER TABLE product_images ADD COLUMN IF NOT EXISTS optimized INTEGER DEFAULT 0;
+    ALTER TABLE product_images ADD COLUMN IF NOT EXISTS thumb_path TEXT;
   `);
 
   // Every cold start re-runs this function (see initDatabase below), so once

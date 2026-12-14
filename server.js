@@ -66,6 +66,11 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 }
 app.use('/uploads', express.static(UPLOADS_DIR));
 
+// Product image variants (thumbnails / shrunk old uploads). Mounted before the
+// rate limiter for the same reason as static files: one shop page view can
+// request 100+ images.
+app.use('/img', (req, res, next) => dbReady.then(() => next(), next), require('./routes/images'));
+
 app.use(generalLimiter);
 
 // Middleware

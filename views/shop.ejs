@@ -44,7 +44,7 @@
                 <div class="product-card">
                   <a href="/product/<%= product.slug %>" class="product-image">
                     <% if (product.primary_image) { %>
-                      <img src="<%= product.primary_image %>" alt="<%= product.name %>" loading="lazy">
+                      <img src="<%= product.primary_thumb %>" alt="<%= product.name %>" loading="lazy" decoding="async" width="600" height="600">
                     <% } else { %>
                       <div class="product-placeholder"><i class="fas fa-gem"></i></div>
                     <% } %>

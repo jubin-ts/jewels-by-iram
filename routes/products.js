@@ -12,7 +12,8 @@ router.get('/', async (req, res, next) => {
     if (categoryId) {
       products = (await pool.query(`
         SELECT p.*, c.name as category_name,
-        (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+        (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
         FROM products p
         JOIN categories c ON p.category_id = c.id
         WHERE p.category_id = $1 AND p.in_stock = 1
@@ -21,7 +22,8 @@ router.get('/', async (req, res, next) => {
     } else {
       products = (await pool.query(`
         SELECT p.*, c.name as category_name,
-        (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+        (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
         FROM products p
         JOIN categories c ON p.category_id = c.id
         WHERE p.in_stock = 1

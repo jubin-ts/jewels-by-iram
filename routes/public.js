@@ -9,7 +9,8 @@ router.get('/', async (req, res, next) => {
     const categories = (await pool.query('SELECT * FROM categories ORDER BY display_order')).rows;
     const featuredProducts = (await pool.query(`
       SELECT p.*, c.name as category_name, c.slug as category_slug,
-      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
       FROM products p
       JOIN categories c ON p.category_id = c.id
       WHERE p.featured = 1 AND p.in_stock = 1
@@ -18,7 +19,8 @@ router.get('/', async (req, res, next) => {
     `)).rows;
     const newArrivals = (await pool.query(`
       SELECT p.*, c.name as category_name, c.slug as category_slug,
-      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
       FROM products p
       JOIN categories c ON p.category_id = c.id
       WHERE p.new_arrival = 1 AND p.in_stock = 1
@@ -51,7 +53,8 @@ router.get('/shop', async (req, res, next) => {
       if (currentCategory) {
         products = (await pool.query(`
           SELECT p.*, c.name as category_name, c.slug as category_slug,
-          (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+          (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
           FROM products p
           JOIN categories c ON p.category_id = c.id
           WHERE p.category_id = $1 AND p.in_stock = 1
@@ -63,7 +66,8 @@ router.get('/shop', async (req, res, next) => {
     } else {
       products = (await pool.query(`
         SELECT p.*, c.name as category_name, c.slug as category_slug,
-        (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+        (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
         FROM products p
         JOIN categories c ON p.category_id = c.id
         WHERE p.in_stock = 1
@@ -98,9 +102,16 @@ router.get('/product/:slug', async (req, res, next) => {
     }
 
     const images = (await pool.query('SELECT * FROM product_images WHERE product_id = $1 ORDER BY is_primary DESC, display_order', [product.id])).rows;
+    for (const img of images) {
+      // Old uploads that were never shrunk go through /img/full, which
+      // downsizes them once and serves the small version from then on.
+      img.full_src = img.optimized ? img.image_path : '/img/full/' + img.id;
+      img.thumb_src = img.thumb_path || '/img/thumb/' + img.id;
+    }
     const relatedProducts = (await pool.query(`
       SELECT p.*,
-      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
       FROM products p
       WHERE p.category_id = $1 AND p.id != $2 AND p.in_stock = 1
       ORDER BY RANDOM()

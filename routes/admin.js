@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const { getPool } = require('../database/db');
 const { requireAdmin } = require('../middleware/auth');
 const { generateOrderPDF } = require('../utils/pdf');
-const { saveImage, deleteImage, reoptimizeExistingImage } = require('../utils/imageStore');
+const { saveImage, deleteImage, reoptimizeExistingImage, createThumbnailFor } = require('../utils/imageStore');
 
 const OPTIMIZE_BATCH_SIZE = 5;
 
@@ -104,7 +104,8 @@ router.get('/products', requireAdmin, async (req, res, next) => {
     const pool = getPool();
     const products = (await pool.query(`
       SELECT p.*, c.name as category_name,
-      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image
+      (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
+      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
       FROM products p
       JOIN categories c ON p.category_id = c.id
       ORDER BY p.created_at DESC
@@ -164,10 +165,10 @@ router.post('/products/create', requireAdmin, upload.array('images', 10), valida
     if (req.files && req.files.length > 0) {
       let index = 0;
       for (const file of req.files) {
-        const imagePath = await saveImage(file);
+        const { imagePath, thumbPath } = await saveImage(file);
         await pool.query(
-          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized) VALUES ($1, $2, $3, $4, 1)',
-          [productId, imagePath, index === 0 ? 1 : 0, index]
+          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized, thumb_path) VALUES ($1, $2, $3, $4, 1, $5)',
+          [productId, imagePath, index === 0 ? 1 : 0, index, thumbPath]
         );
         index++;
       }
@@ -204,10 +205,10 @@ router.post('/products/update/:id', requireAdmin, upload.array('images', 10), va
 
       let index = 0;
       for (const file of req.files) {
-        const imagePath = await saveImage(file);
+        const { imagePath, thumbPath } = await saveImage(file);
         await pool.query(
-          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized) VALUES ($1, $2, $3, $4, 1)',
-          [productId, imagePath, parseInt(hasImages.count, 10) === 0 && index === 0 ? 1 : 0, startOrder + index]
+          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized, thumb_path) VALUES ($1, $2, $3, $4, 1, $5)',
+          [productId, imagePath, parseInt(hasImages.count, 10) === 0 && index === 0 ? 1 : 0, startOrder + index, thumbPath]
         );
         index++;
       }
@@ -223,10 +224,11 @@ router.post('/products/update/:id', requireAdmin, upload.array('images', 10), va
 router.post('/products/delete/:id', requireAdmin, validateCsrf, async (req, res, next) => {
   try {
     const pool = getPool();
-    const images = (await pool.query('SELECT image_path FROM product_images WHERE product_id = $1', [req.params.id])).rows;
+    const images = (await pool.query('SELECT image_path, thumb_path FROM product_images WHERE product_id = $1', [req.params.id])).rows;
 
     for (const img of images) {
       await deleteImage(img.image_path);
+      if (img.thumb_path) await deleteImage(img.thumb_path).catch(() => {});
     }
 
     await pool.query('DELETE FROM product_images WHERE product_id = $1', [req.params.id]);
@@ -246,6 +248,7 @@ router.post('/products/delete-image/:imageId', requireAdmin, validateCsrf, async
 
     if (image) {
       await deleteImage(image.image_path);
+      if (image.thumb_path) await deleteImage(image.thumb_path).catch(() => {});
 
       await pool.query('DELETE FROM product_images WHERE id = $1', [req.params.imageId]);
 
@@ -339,7 +342,8 @@ router.post('/optimize-images/run', requireAdmin, validateCsrf, async (req, res,
     for (const image of batch) {
       try {
         const newPath = await reoptimizeExistingImage(image.image_path);
-        await pool.query('UPDATE product_images SET image_path = $1, optimized = 1 WHERE id = $2', [newPath, image.id]);
+        const thumb = await createThumbnailFor(image.id, newPath);
+        await pool.query('UPDATE product_images SET image_path = $1, optimized = 1, thumb_path = $2 WHERE id = $3', [newPath, thumb.path, image.id]);
         processed++;
       } catch (err) {
         console.error('Failed to optimize image', image.id, err);

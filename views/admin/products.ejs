@@ -31,7 +31,7 @@
                   <tr>
                     <td>
                       <% if (product.primary_image) { %>
-                        <img src="<%= product.primary_image %>" alt="<%= product.name %>" class="table-img">
+                        <img src="<%= product.primary_thumb %>" alt="<%= product.name %>" class="table-img" loading="lazy">
                       <% } else { %>
                         <div class="table-img-placeholder"><i class="fas fa-gem"></i></div>
                       <% } %>

@@ -12,7 +12,7 @@
         <div class="product-gallery">
           <div class="gallery-main">
             <% if (images.length > 0) { %>
-              <img src="<%= images[0].image_path %>" alt="<%= product.name %>" id="mainImage">
+              <img src="<%= images[0].full_src %>" alt="<%= product.name %>" id="mainImage" fetchpriority="high" decoding="async">
             <% } else { %>
               <div class="product-placeholder-large"><i class="fas fa-gem"></i></div>
             <% } %>
@@ -20,8 +20,8 @@
           <% if (images.length > 1) { %>
             <div class="gallery-thumbs">
               <% images.forEach(function(img, index) { %>
-                <div class="thumb <%= index === 0 ? 'active' : '' %>" onclick="changeImage('<%= img.image_path %>', this)">
-                  <img src="<%= img.image_path %>" alt="<%= product.name %> - Image <%= index + 1 %>">
+                <div class="thumb <%= index === 0 ? 'active' : '' %>" onclick="changeImage('<%= img.full_src %>', this)">
+                  <img src="<%= img.thumb_src %>" alt="<%= product.name %> - Image <%= index + 1 %>" loading="lazy" decoding="async">
                 </div>
               <% }); %>
             </div>
@@ -75,7 +75,7 @@
               <div class="product-card">
                 <a href="/product/<%= rp.slug %>" class="product-image">
                   <% if (rp.primary_image) { %>
-                    <img src="<%= rp.primary_image %>" alt="<%= rp.name %>" loading="lazy">
+                    <img src="<%= rp.primary_thumb %>" alt="<%= rp.name %>" loading="lazy" decoding="async" width="600" height="600">
                   <% } else { %>
                     <div class="product-placeholder"><i class="fas fa-gem"></i></div>
                   <% } %>
