@@ -17,7 +17,7 @@ router.post('/add', async (req, res, next) => {
     const product = (await pool.query(`
       SELECT p.*,
       (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
-      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
       FROM products p WHERE p.id = $1
     `, [productId])).rows[0];
 

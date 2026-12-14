@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getPool } = require('../database/db');
-const { createThumbnailFor, createOptimizedFor } = require('../utils/imageStore');
+const { THUMB_VERSION, createThumbnailFor, createOptimizedFor } = require('../utils/imageStore');
 
 // Self-healing image variants for photos uploaded before thumbnails and
 // compression existed (many are 2-3MB PNGs).
@@ -39,13 +39,13 @@ router.get('/thumb/:id', async (req, res, next) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) return res.status(404).end();
     const pool = getPool();
-    const row = (await pool.query('SELECT id, image_path, thumb_path FROM product_images WHERE id = $1', [id])).rows[0];
+    const row = (await pool.query('SELECT id, image_path, thumb_path, thumb_version FROM product_images WHERE id = $1', [id])).rows[0];
     if (!row) return res.status(404).end();
-    if (row.thumb_path) return sendRedirect(res, row.thumb_path);
+    if (row.thumb_path && row.thumb_version >= THUMB_VERSION) return sendRedirect(res, row.thumb_path);
 
     const result = await once('thumb-' + id, async () => {
       const r = await createThumbnailFor(id, row.image_path);
-      await pool.query('UPDATE product_images SET thumb_path = $1 WHERE id = $2', [r.path, id]);
+      await pool.query('UPDATE product_images SET thumb_path = $1, thumb_version = $2 WHERE id = $3', [r.path, THUMB_VERSION, id]);
       return r;
     });
     return sendImage(res, result);

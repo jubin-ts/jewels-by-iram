@@ -14,16 +14,24 @@ const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
 // pages painfully slow to load. Downscale and recompress everything to a
 // size that still looks sharp at full-bleed on a product page. GIFs are
 // left alone so animation isn't destroyed.
-const MAX_DIMENSION = 1600;
-const JPEG_QUALITY = 82;
+// Product photos are jewellery close-ups where fine detail (stones, chains,
+// engraving) sells the piece, so quality is kept high. WebP keeps the files
+// about the size a lower-quality JPEG would be.
+const MAX_DIMENSION = 2000;
+const FULL_QUALITY = 90;
 
 // Shop grids, home page cards, related products, cart and admin tables show
 // photos at roughly 150-350px wide. Serving the 1600px file there means a
 // page of 100+ products pulls down tens of megabytes. Each image therefore
 // also gets a small WebP thumbnail (typically 20-50KB) used everywhere a
 // product is shown as a card.
-const THUMB_DIMENSION = 600;
-const THUMB_QUALITY = 74;
+// Cards are ~280px wide on desktop and ~170px on phones, i.e. 550-600 real
+// pixels on retina screens and cropped to a square, so the thumbnail needs
+// ~720px across to stay crisp. Version 1 thumbnails were 600px and looked soft.
+const THUMB_WIDTH = 720;
+const THUMB_HEIGHT = 960;
+const THUMB_QUALITY = 85;
+const THUMB_VERSION = 2;
 
 async function processImage(buffer, mimetype) {
   if (mimetype === 'image/gif') {
@@ -34,18 +42,19 @@ async function processImage(buffer, mimetype) {
     .rotate() // apply EXIF orientation before stripping metadata
     .resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: 'inside', withoutEnlargement: true })
     .flatten({ background: '#ffffff' })
-    .jpeg({ quality: JPEG_QUALITY, mozjpeg: true })
+    .webp({ quality: FULL_QUALITY, effort: 5, smartSubsample: true })
     .toBuffer();
 
-  return { buffer: optimized, contentType: 'image/jpeg', extension: '.jpeg' };
+  return { buffer: optimized, contentType: 'image/webp', extension: '.webp' };
 }
 
 async function makeThumbnail(buffer) {
   return sharp(buffer)
     .rotate()
-    .resize({ width: THUMB_DIMENSION, height: THUMB_DIMENSION, fit: 'inside', withoutEnlargement: true })
+    .resize({ width: THUMB_WIDTH, height: THUMB_HEIGHT, fit: 'inside', withoutEnlargement: true })
     .flatten({ background: '#ffffff' })
-    .webp({ quality: THUMB_QUALITY, effort: 4 })
+    .sharpen({ sigma: 0.5 })
+    .webp({ quality: THUMB_QUALITY, effort: 5, smartSubsample: true })
     .toBuffer();
 }
 
@@ -107,7 +116,9 @@ async function readImage(imagePath) {
 async function createThumbnailFor(imageId, imagePath) {
   const source = await readImage(imagePath);
   const buffer = await makeThumbnail(source);
-  const thumbPath = await persistBuffer(buffer, 'image/webp', '.webp', 'thumb-' + imageId + '.webp');
+  // The file name carries the version so browsers/CDN that cached an older
+  // thumbnail for a year never get served it under the new address.
+  const thumbPath = await persistBuffer(buffer, 'image/webp', '.webp', 'thumb-v' + THUMB_VERSION + '-' + imageId + '.webp');
   return { path: thumbPath, buffer, contentType: 'image/webp' };
 }
 
@@ -168,4 +179,4 @@ async function reoptimizeExistingImage(imagePath) {
   return newPath;
 }
 
-module.exports = { saveImage, deleteImage, reoptimizeExistingImage, createThumbnailFor, createOptimizedFor };
+module.exports = { THUMB_VERSION, saveImage, deleteImage, reoptimizeExistingImage, createThumbnailFor, createOptimizedFor };

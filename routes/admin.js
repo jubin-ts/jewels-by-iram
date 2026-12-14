@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const { getPool } = require('../database/db');
 const { requireAdmin } = require('../middleware/auth');
 const { generateOrderPDF } = require('../utils/pdf');
-const { saveImage, deleteImage, reoptimizeExistingImage, createThumbnailFor } = require('../utils/imageStore');
+const { THUMB_VERSION, saveImage, deleteImage, reoptimizeExistingImage, createThumbnailFor } = require('../utils/imageStore');
 
 const OPTIMIZE_BATCH_SIZE = 5;
 
@@ -105,7 +105,7 @@ router.get('/products', requireAdmin, async (req, res, next) => {
     const products = (await pool.query(`
       SELECT p.*, c.name as category_name,
       (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
-      (SELECT COALESCE(thumb_path, '/img/thumb/' || id) FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
       FROM products p
       JOIN categories c ON p.category_id = c.id
       ORDER BY p.created_at DESC
@@ -167,8 +167,8 @@ router.post('/products/create', requireAdmin, upload.array('images', 10), valida
       for (const file of req.files) {
         const { imagePath, thumbPath } = await saveImage(file);
         await pool.query(
-          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized, thumb_path) VALUES ($1, $2, $3, $4, 1, $5)',
-          [productId, imagePath, index === 0 ? 1 : 0, index, thumbPath]
+          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized, thumb_path, thumb_version) VALUES ($1, $2, $3, $4, 1, $5, $6)',
+          [productId, imagePath, index === 0 ? 1 : 0, index, thumbPath, THUMB_VERSION]
         );
         index++;
       }
@@ -207,8 +207,8 @@ router.post('/products/update/:id', requireAdmin, upload.array('images', 10), va
       for (const file of req.files) {
         const { imagePath, thumbPath } = await saveImage(file);
         await pool.query(
-          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized, thumb_path) VALUES ($1, $2, $3, $4, 1, $5)',
-          [productId, imagePath, parseInt(hasImages.count, 10) === 0 && index === 0 ? 1 : 0, startOrder + index, thumbPath]
+          'INSERT INTO product_images (product_id, image_path, is_primary, display_order, optimized, thumb_path, thumb_version) VALUES ($1, $2, $3, $4, 1, $5, $6)',
+          [productId, imagePath, parseInt(hasImages.count, 10) === 0 && index === 0 ? 1 : 0, startOrder + index, thumbPath, THUMB_VERSION]
         );
         index++;
       }
@@ -343,7 +343,7 @@ router.post('/optimize-images/run', requireAdmin, validateCsrf, async (req, res,
       try {
         const newPath = await reoptimizeExistingImage(image.image_path);
         const thumb = await createThumbnailFor(image.id, newPath);
-        await pool.query('UPDATE product_images SET image_path = $1, optimized = 1, thumb_path = $2 WHERE id = $3', [newPath, thumb.path, image.id]);
+        await pool.query('UPDATE product_images SET image_path = $1, optimized = 1, thumb_path = $2, thumb_version = $3 WHERE id = $4', [newPath, thumb.path, THUMB_VERSION, image.id]);
         processed++;
       } catch (err) {
         console.error('Failed to optimize image', image.id, err);
