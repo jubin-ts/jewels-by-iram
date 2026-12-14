@@ -78,7 +78,10 @@ document.addEventListener('DOMContentLoaded', function() {
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.15 });
+    // threshold 0 (any pixel visible) rather than a percentage: the shop grid
+    // with 100+ products is many screens tall on a phone, so a percentage of
+    // its height can never be on screen at once and it stayed invisible.
+    }, { threshold: 0, rootMargin: '0px 0px -10% 0px' });
 
     revealElements.forEach(function(el) {
       observer.observe(el);
