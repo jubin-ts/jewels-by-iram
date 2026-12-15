@@ -130,6 +130,60 @@ document.addEventListener('DOMContentLoaded', function () {
     runParallax();
   }
 
+  // ----- Pinned horizontal scroll: vertical scrolling moves the row sideways -----
+  document.querySelectorAll('[data-hscroll]').forEach(function (section) {
+    if (reduceMotion) return;
+    var track = section.querySelector('.lux-hscroll-track');
+    var bar = section.querySelector('[data-hscroll-bar]');
+    var indexEl = section.querySelector('[data-hscroll-index]');
+    var cards = track ? track.querySelectorAll('.lux-cat') : [];
+    var counted = track ? track.querySelectorAll('.lux-cat:not(.lux-cat-all)').length : 0;
+    var pin = section.querySelector('.lux-hscroll-pin');
+    var lastWidth = window.innerWidth;
+    if (!track || !cards.length) return;
+    section.classList.add('is-pinned');
+    track.removeAttribute('data-drag-scroll');
+    var distance = 0;
+    var measure = function () {
+      track.style.transform = 'none';
+      distance = Math.max(0, track.scrollWidth - track.parentElement.clientWidth);
+      // Extra page height equal to the sideways distance, so one screen of
+      // scrolling down moves the row one screen across.
+      section.style.height = (pin.clientHeight + distance) + 'px';
+      update();
+    };
+    var hTick = false;
+    var update = function () {
+      var rect = section.getBoundingClientRect();
+      var total = section.offsetHeight - pin.clientHeight;
+      var p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
+      track.style.transform = 'translate3d(' + (-distance * p).toFixed(1) + 'px,0,0)';
+      if (bar) bar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+      if (indexEl) {
+        indexEl.textContent = String(1 + Math.round(p * (counted - 1))).padStart(2, '0');
+      }
+      // Slight zoom-out on each photo as it travels across the screen
+      var vw = window.innerWidth;
+      cards.forEach(function (c) {
+        var r = c.getBoundingClientRect();
+        var centre = (r.left + r.width / 2) / vw;
+        var s = 1 + Math.min(0.1, Math.abs(centre - 0.5) * 0.14);
+        c.style.setProperty('--s', s.toFixed(3));
+      });
+      hTick = false;
+    };
+    window.addEventListener('scroll', function () {
+      if (!hTick) { requestAnimationFrame(update); hTick = true; }
+    }, { passive: true });
+    // Phones fire resize when the address bar slides in/out; only re-measure
+    // when the width really changes, so the page does not jump.
+    window.addEventListener('resize', function () {
+      if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; measure(); }
+    });
+    window.addEventListener('load', measure);
+    measure();
+  });
+
   // ----- Drag to scroll horizontal rails with the mouse -----
   document.querySelectorAll('[data-drag-scroll]').forEach(function (rail) {
     var down = false, startX = 0, startLeft = 0, moved = false;

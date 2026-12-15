@@ -41,24 +41,36 @@
     </div>
   </div>
 
-  <!-- Categories -->
+  <!-- Categories: pinned section whose row of photos glides sideways as you scroll down -->
   <% const tiles = categories.filter(c => c.cover_thumb); %>
   <% if (tiles.length) { %>
-  <section class="lux-section" id="collections">
-    <div class="lux-wrap">
-      <div class="lux-head reveal-up">
-        <p class="lux-eyebrow">Collections</p>
-        <h2 class="lux-title">Shop by <em>category</em></h2>
+  <section class="lux-hscroll" id="collections" data-hscroll>
+    <div class="lux-hscroll-pin">
+      <div class="lux-wrap lux-hscroll-head">
+        <div class="reveal-up">
+          <p class="lux-eyebrow">Collections</p>
+          <h2 class="lux-title">Shop by <em>category</em></h2>
+        </div>
+        <p class="lux-hscroll-count" aria-hidden="true"><span data-hscroll-index>01</span> / <%= String(tiles.length).padStart(2, '0') %></p>
       </div>
-    </div>
-    <div class="lux-cat-rail" data-drag-scroll>
-      <% tiles.forEach(function(cat, i) { %>
-        <a href="/shop?category=<%= cat.slug %>" class="lux-cat reveal-up" style="--d:<%= Math.min(i, 6) * 60 %>ms">
-          <span class="lux-cat-img"><img src="<%= cat.cover_thumb %>" alt="<%= cat.name %>" loading="lazy" decoding="async" width="720" height="900"></span>
-          <span class="lux-cat-name"><%= cat.name %></span>
-          <span class="lux-cat-count"><%= cat.product_count %> pieces</span>
-        </a>
-      <% }); %>
+      <div class="lux-hscroll-viewport">
+        <div class="lux-hscroll-track lux-cat-rail" data-drag-scroll>
+          <% tiles.forEach(function(cat, i) { %>
+            <a href="/shop?category=<%= cat.slug %>" class="lux-cat">
+              <span class="lux-cat-img"><img src="<%= cat.cover_thumb %>" alt="<%= cat.name %>" loading="<%= i < 4 ? 'eager' : 'lazy' %>" decoding="async" width="720" height="900"></span>
+              <span class="lux-cat-meta">
+                <span class="lux-cat-num"><%= String(i + 1).padStart(2, '0') %></span>
+                <span class="lux-cat-name"><%= cat.name %></span>
+                <span class="lux-cat-count"><%= cat.product_count %> pieces</span>
+              </span>
+            </a>
+          <% }); %>
+          <a href="/shop" class="lux-cat lux-cat-all">
+            <span class="lux-cat-img"><span>View<br><em>everything</em></span><i class="fas fa-arrow-right"></i></span>
+          </a>
+        </div>
+      </div>
+      <div class="lux-wrap"><div class="lux-hscroll-bar"><span data-hscroll-bar></span></div></div>
     </div>
   </section>
   <% } %>
