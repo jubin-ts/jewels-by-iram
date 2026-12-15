@@ -1,0 +1,26 @@
+<%
+  // Expects: p (product row with primary_thumb / hover_thumb), showPrice (default true)
+  const _showPrice = (typeof showPrice === 'undefined') ? true : showPrice;
+%>
+<article class="lux-card reveal-up">
+  <div class="lux-card-top">
+  <a href="/product/<%= p.slug %>" class="lux-card-media<%= p.hover_thumb ? ' has-hover' : '' %>">
+    <% if (p.primary_image) { %>
+      <img src="<%= p.primary_thumb %>" alt="<%= p.name %>" loading="lazy" decoding="async" width="720" height="720" class="lux-img-main">
+      <% if (p.hover_thumb) { %>
+        <img src="<%= p.hover_thumb %>" alt="" loading="lazy" decoding="async" width="720" height="720" class="lux-img-hover" aria-hidden="true">
+      <% } %>
+    <% } else { %>
+      <span class="lux-card-placeholder"><span>Jewels by Iram</span></span>
+    <% } %>
+    <% if (p.new_arrival) { %><span class="lux-tag">New</span><% } %>
+  </a>
+  <button class="lux-quick-add" onclick="addToCart(<%= p.id %>)" aria-label="Add <%= p.name %> to bag">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M12 12v5M9.5 14.5h5"/></svg>
+  </button>
+  </div>
+  <div class="lux-card-info">
+    <h3><a href="/product/<%= p.slug %>"><%= p.name %></a></h3>
+    <% if (_showPrice) { %><p class="lux-price">AED <%= Number(p.price).toFixed(2) %></p><% } %>
+  </div>
+</article>

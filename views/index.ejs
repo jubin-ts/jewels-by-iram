@@ -1,177 +1,161 @@
 <%- include('partials/header') %>
 
-  <!-- Hero Section -->
-  <section class="hero" id="home">
-    <div class="hero-slider">
-      <div class="hero-slide active" style="background-image: url('/images/hero/hero-1.jpeg')"></div>
-      <div class="hero-slide" style="background-image: url('/images/hero/hero-2.jpeg')"></div>
-      <div class="hero-slide" style="background-image: url('/images/hero/hero-3.jpeg')"></div>
+  <!-- Hero -->
+  <section class="lux-hero" id="home">
+    <div class="lux-hero-media" aria-hidden="true">
+      <picture class="lux-hero-slide is-active">
+        <source media="(max-width: 700px)" srcset="/images/site/hero-necklace-sm.webp">
+        <img src="/images/site/hero-necklace.webp" alt="" fetchpriority="high" decoding="async">
+      </picture>
+      <picture class="lux-hero-slide">
+        <source media="(max-width: 700px)" srcset="/images/site/worn-necklace-sm.webp">
+        <img src="/images/site/worn-necklace.webp" alt="" loading="lazy" decoding="async">
+      </picture>
+      <picture class="lux-hero-slide">
+        <source media="(max-width: 700px)" srcset="/images/site/silk-clover-sm.webp">
+        <img src="/images/site/silk-clover.webp" alt="" loading="lazy" decoding="async">
+      </picture>
     </div>
-    <div class="hero-overlay"></div>
-    <div class="hero-content">
-      <img src="/images/logo.jpeg" alt="Jewels by Iram" class="hero-logo">
-      <p class="hero-tagline">Where Elegance Meets Craftsmanship</p>
-      <div class="hero-divider"><span class="diamond-icon">&#9670;</span></div>
-      <p class="hero-subtitle">Luxury Anti-Tarnish Jewelry • Handcrafted with Love</p>
-      <div class="hero-buttons">
-        <a href="/shop" class="btn btn-gold">View Collections</a>
-        <a href="https://wa.me/971569713569?text=Hi%2C%20I%27m%20interested%20in%20your%20jewelry%20collection!" class="btn btn-outline" target="_blank" rel="noopener noreferrer">
-          <i class="fab fa-whatsapp"></i> Chat With Us
+    <div class="lux-hero-copy">
+      <p class="lux-eyebrow lux-line"><span>Anti-tarnish · Made for every day</span></p>
+      <h1 class="lux-hero-title">
+        <span class="lux-line"><span>Made to be</span></span>
+        <span class="lux-line"><span><em>lived</em> in.</span></span>
+      </h1>
+      <p class="lux-hero-text lux-line"><span>Luxury anti-tarnish jewellery for every day — delivered across the UAE.</span></p>
+      <div class="lux-hero-ctas lux-line"><span>
+        <a href="/shop" class="lux-btn lux-btn-solid">Shop the Collection</a>
+        <a href="#new-arrivals" class="lux-btn lux-btn-link">New In</a>
+      </span></div>
+    </div>
+    <div class="lux-hero-dots" aria-hidden="true"><i class="is-active"></i><i></i><i></i></div>
+    <a href="#collections" class="lux-scroll-cue" aria-label="Scroll down"><span></span></a>
+  </section>
+
+  <!-- Marquee -->
+  <div class="lux-marquee" aria-hidden="true">
+    <div class="lux-marquee-track">
+      <% for (let i = 0; i < 3; i++) { %>
+        <span>Necklaces</span><i>✦</i><span>Earrings</span><i>✦</i><span>Rings</span><i>✦</i><span>Bangles</span><i>✦</i><span>Bracelets</span><i>✦</i><span>Anklets</span><i>✦</i><span>Gift Hampers</span><i>✦</i>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Categories -->
+  <% const tiles = categories.filter(c => c.cover_thumb); %>
+  <% if (tiles.length) { %>
+  <section class="lux-section" id="collections">
+    <div class="lux-wrap">
+      <div class="lux-head reveal-up">
+        <p class="lux-eyebrow">Collections</p>
+        <h2 class="lux-title">Shop by <em>category</em></h2>
+      </div>
+    </div>
+    <div class="lux-cat-rail" data-drag-scroll>
+      <% tiles.forEach(function(cat, i) { %>
+        <a href="/shop?category=<%= cat.slug %>" class="lux-cat reveal-up" style="--d:<%= Math.min(i, 6) * 60 %>ms">
+          <span class="lux-cat-img"><img src="<%= cat.cover_thumb %>" alt="<%= cat.name %>" loading="lazy" decoding="async" width="720" height="900"></span>
+          <span class="lux-cat-name"><%= cat.name %></span>
+          <span class="lux-cat-count"><%= cat.product_count %> pieces</span>
         </a>
-      </div>
-    </div>
-    <div class="hero-scroll-indicator">
-      <span>Scroll</span>
-      <div class="scroll-line"></div>
-    </div>
-  </section>
-
-  <!-- Featured Banner -->
-  <section class="featured-banner">
-    <div class="parallax-bg" style="background-image: url('/images/hero/hero-2.jpeg')"></div>
-    <div class="featured-overlay"></div>
-    <div class="featured-content">
-      <span class="section-label light">Featured</span>
-      <h2 class="section-title light">The Signature Collection</h2>
-      <p class="featured-text">Discover pieces that define sophistication — designed to be treasured for generations.</p>
-      <a href="/shop" class="btn btn-outline-light">View Collection</a>
-    </div>
-  </section>
-
-  <!-- Categories Section -->
-  <section class="section categories-section">
-    <div class="container">
-      <div class="section-header reveal-up">
-        <span class="section-label">Our Collections</span>
-        <h2 class="section-title">Browse by Category</h2>
-        <div class="gold-divider centered"></div>
-        <p class="section-desc">Explore our diverse range of luxury anti-tarnish jewelry</p>
-      </div>
-      <div class="categories-grid">
-        <% const categoryIcons = { 'bracelets': 'fa-link', 'bangles': 'fa-circle-notch', 'rings': 'fa-ring', 'necklaces': 'fa-link', 'earrings': 'fa-ear-listen', 'anklets': 'fa-shoe-prints', 'nose-pins': 'fa-gem', 'hip-chain': 'fa-infinity', 'gift-hampers': 'fa-gift', 'kids-jewellery': 'fa-child', 'mens-jewellery': 'fa-mars' }; %>
-        <% categories.forEach(function(cat) { %>
-          <a href="/shop?category=<%= cat.slug %>" class="category-card reveal-up">
-            <div class="category-icon">
-              <i class="fas <%= categoryIcons[cat.slug] || 'fa-gem' %>"></i>
-            </div>
-            <h3><%= cat.name %></h3>
-            <p><%= cat.description %></p>
-            <span class="category-link">Explore <i class="fas fa-arrow-right"></i></span>
-          </a>
-        <% }); %>
-      </div>
-    </div>
-  </section>
-
-  <!-- Features -->
-  <section class="features">
-    <div class="container">
-      <div class="features-grid">
-        <div class="feature-card reveal-up">
-          <i class="fas fa-gem"></i>
-          <h3>Anti-Tarnish</h3>
-          <p>Premium quality jewelry that maintains its shine and beauty over time</p>
-        </div>
-        <div class="feature-card reveal-up">
-          <i class="fas fa-shipping-fast"></i>
-          <h3>UAE Delivery</h3>
-          <p>All over UAE delivery available</p>
-        </div>
-        <div class="feature-card reveal-up">
-          <i class="fas fa-certificate"></i>
-          <h3>Quality Assured</h3>
-          <p>Every piece is crafted with attention to detail and quality materials</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Featured Products -->
-  <% if (featuredProducts.length > 0) { %>
-  <section class="section featured-section">
-    <div class="container">
-      <div class="section-header reveal-up">
-        <span class="section-label">Handpicked for You</span>
-        <h2 class="section-title">Featured Collection</h2>
-        <div class="gold-divider centered"></div>
-        <p class="section-desc">Our most loved pieces, curated for the discerning taste</p>
-      </div>
-      <div class="products-grid">
-        <% featuredProducts.forEach(function(product) { %>
-          <div class="product-card reveal-up">
-            <a href="/product/<%= product.slug %>" class="product-image">
-              <% if (product.primary_image) { %>
-                <img src="<%= product.primary_thumb %>" alt="<%= product.name %>" loading="lazy" decoding="async" width="600" height="600">
-              <% } else { %>
-                <div class="product-placeholder"><i class="fas fa-gem"></i></div>
-              <% } %>
-            </a>
-            <div class="product-info">
-              <span class="product-category"><%= product.category_name %></span>
-              <h3><a href="/product/<%= product.slug %>"><%= product.name %></a></h3>
-              <div class="product-price">AED <%= product.price.toFixed(2) %></div>
-              <button class="btn btn-add-cart" onclick="addToCart(<%= product.id %>)">
-                <i class="fas fa-shopping-bag"></i> Add to Cart
-              </button>
-            </div>
-          </div>
-        <% }); %>
-      </div>
-      <div class="text-center mt-4 reveal-up">
-        <a href="/shop" class="btn btn-gold">View All Products</a>
-      </div>
+      <% }); %>
     </div>
   </section>
   <% } %>
 
-  <!-- New Arrivals Section -->
+  <!-- New arrivals -->
   <% if (newArrivals.length > 0) { %>
-  <section class="section new-arrivals-section" id="new-arrivals">
-    <div class="container">
-      <div class="section-header reveal-up">
-        <span class="section-label">JUST IN</span>
-        <h2 class="section-title">New Arrival's</h2>
-        <div class="gold-divider centered"></div>
-        <p class="section-desc">The latest pieces to join our collection.</p>
+  <section class="lux-section lux-section-tint" id="new-arrivals">
+    <div class="lux-wrap">
+      <div class="lux-head lux-head-row reveal-up">
+        <div>
+          <p class="lux-eyebrow">Just in</p>
+          <h2 class="lux-title">New <em>arrivals</em></h2>
+        </div>
+        <div class="lux-rail-nav">
+          <button type="button" class="lux-arrow" data-rail-prev="na" aria-label="Previous"><i class="fas fa-arrow-left"></i></button>
+          <button type="button" class="lux-arrow" data-rail-next="na" aria-label="Next"><i class="fas fa-arrow-right"></i></button>
+        </div>
       </div>
-      <div class="products-grid">
-        <% newArrivals.forEach(function(product) { %>
-          <div class="product-card reveal-up">
-            <a href="/product/<%= product.slug %>" class="product-image">
-              <% if (product.primary_image) { %>
-                <img src="<%= product.primary_thumb %>" alt="<%= product.name %>" loading="lazy" decoding="async" width="600" height="600">
-              <% } else { %>
-                <div class="product-placeholder"><i class="fas fa-gem"></i></div>
-              <% } %>
-            </a>
-            <div class="product-info">
-              <span class="product-category"><%= product.category_name %></span>
-              <h3><a href="/product/<%= product.slug %>"><%= product.name %></a></h3>
-              <button class="btn btn-add-cart" onclick="addToCart(<%= product.id %>)">
-                <i class="fas fa-shopping-bag"></i> Add to Cart
-              </button>
-            </div>
-          </div>
+    </div>
+    <div class="lux-rail" data-rail="na" data-drag-scroll>
+      <% newArrivals.forEach(function(product) { %>
+        <%- include('partials/product-card', { p: product, showPrice: false }) %>
+      <% }); %>
+    </div>
+  </section>
+  <% } %>
+
+  <!-- Editorial story -->
+  <section class="lux-story">
+    <div class="lux-story-media reveal-up">
+      <div class="lux-parallax" data-parallax="0.12">
+        <img src="/images/site/worn-necklace-2.webp" alt="A gold pendant necklace worn on silk" loading="lazy" decoding="async">
+      </div>
+    </div>
+    <div class="lux-story-copy reveal-up">
+      <p class="lux-eyebrow">The Signature Edit</p>
+      <h2 class="lux-title">Pieces you <em>never</em> take off</h2>
+      <p>Every piece is anti-tarnish, chosen to keep its warm gold glow with everyday wear. Delicate enough to layer, bold enough to wear alone — and always ready to gift.</p>
+      <a href="/shop" class="lux-btn lux-btn-outline">Discover the Edit</a>
+    </div>
+    <div class="lux-story-float reveal-up" aria-hidden="true">
+      <div class="lux-parallax" data-parallax="-0.08">
+        <img src="/images/site/bangle-emerald-sm.webp" alt="" loading="lazy" decoding="async">
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured / bestsellers -->
+  <% if (featuredProducts.length > 0) { %>
+  <section class="lux-section">
+    <div class="lux-wrap">
+      <div class="lux-head lux-head-row reveal-up">
+        <div>
+          <p class="lux-eyebrow">Most loved</p>
+          <h2 class="lux-title">Our <em>bestsellers</em></h2>
+        </div>
+        <a href="/shop" class="lux-link-arrow">View all <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="lux-grid">
+        <% featuredProducts.forEach(function(product) { %>
+          <%- include('partials/product-card', { p: product, showPrice: true }) %>
         <% }); %>
       </div>
     </div>
   </section>
   <% } %>
 
-  <!-- Instagram CTA -->
-  <section class="section instagram-section reveal-up">
-    <div class="container">
-      <div class="section-header">
-        <span class="section-label">Follow Us</span>
-        <h2 class="section-title">@jewels_by_iram.ae</h2>
-        <div class="gold-divider centered"></div>
-        <p class="section-desc">Follow us on Instagram for the latest collections and updates</p>
+  <!-- Split banners -->
+  <section class="lux-split">
+    <a href="/shop?category=necklaces" class="lux-split-item reveal-up">
+      <img src="/images/site/silk-layered.webp" alt="Layered gold necklaces" loading="lazy" decoding="async">
+      <span class="lux-split-copy"><small>Layer it up</small><strong>Necklaces</strong><span class="lux-split-cta">Shop now</span></span>
+    </a>
+    <a href="/shop?category=bangles" class="lux-split-item reveal-up" style="--d:120ms">
+      <img src="/images/site/silk-bangle.webp" alt="Gold bangle on silk" loading="lazy" decoding="async">
+      <span class="lux-split-copy"><small>Stack them</small><strong>Bangles</strong><span class="lux-split-cta">Shop now</span></span>
+    </a>
+  </section>
+
+  <!-- Lookbook -->
+  <section class="lux-section lux-look">
+    <div class="lux-wrap">
+      <div class="lux-head reveal-up">
+        <p class="lux-eyebrow">@jewels_by_iram.ae</p>
+        <h2 class="lux-title">Worn <em>&amp;</em> loved</h2>
       </div>
-      <div class="text-center">
-        <a href="https://www.instagram.com/jewels_by_iram.ae?igsh=MWdpM2hsNXljbXh6OA==" class="btn btn-instagram" target="_blank" rel="noopener noreferrer">
-          <i class="fab fa-instagram"></i> Follow on Instagram
-        </a>
+    </div>
+    <div class="lux-look-track" aria-hidden="true">
+      <div class="lux-look-row">
+        <% const look = ['worn-necklace','silk-heart','rose-bangle','worn-anklet','silk-ruby','bracelet-clover','pearl-bracelet','silk-pendant','evil-eye','kid-anklet']; %>
+        <% for (let r = 0; r < 2; r++) { look.forEach(function(n) { %>
+          <img src="/images/site/<%= n %>-sm.webp" alt="" loading="lazy" decoding="async">
+        <% }); } %>
       </div>
+    </div>
+    <div class="lux-wrap text-center reveal-up">
+      <a href="https://www.instagram.com/jewels_by_iram.ae?igsh=MWdpM2hsNXljbXh6OA==" class="lux-btn lux-btn-outline" target="_blank" rel="noopener noreferrer"><i class="fab fa-instagram"></i>&nbsp; Follow on Instagram</a>
     </div>
   </section>
 

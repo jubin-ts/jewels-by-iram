@@ -1,68 +1,45 @@
 <%- include('partials/header') %>
 
-  <!-- Page Header -->
-  <section class="page-header">
-    <div class="container">
-      <h1><%= currentCategory ? currentCategory.name : 'Our Collection' %></h1>
-      <p><%= currentCategory ? currentCategory.description : 'Explore our exquisite range of luxury anti-tarnish jewelry' %></p>
+  <section class="lux-page-head">
+    <div class="lux-wrap">
+      <nav class="lux-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><% if (currentCategory) { %><a href="/shop">Shop</a><span>/</span><span><%= currentCategory.name %></span><% } else { %><span>Shop</span><% } %></nav>
+      <h1 class="lux-page-title"><%= currentCategory ? currentCategory.name : 'The Collection' %></h1>
+      <p class="lux-page-sub"><%= currentCategory ? currentCategory.description : 'Luxury anti-tarnish jewellery, made for every day.' %></p>
     </div>
   </section>
 
-  <!-- Shop Content -->
-  <section class="section shop-section">
-    <div class="container">
-      <div class="shop-layout reveal-up">
-        <!-- Sidebar -->
-        <aside class="shop-sidebar">
-          <div class="sidebar-section">
-            <h3>Categories</h3>
-            <ul class="category-list">
-              <li><a href="/shop" class="<%= !currentCategory ? 'active' : '' %>">All Products</a></li>
-              <% categories.forEach(function(cat) { %>
-                <li><a href="/shop?category=<%= cat.slug %>" class="<%= currentCategory && currentCategory.id === cat.id ? 'active' : '' %>"><%= cat.name %></a></li>
-              <% }); %>
-            </ul>
-          </div>
-        </aside>
+  <div class="lux-chips-bar">
+    <div class="lux-chips" data-drag-scroll>
+      <a href="/shop" class="lux-chip <%= !currentCategory ? 'is-active' : '' %>">All</a>
+      <% categories.forEach(function(cat) { if (!cat.product_count && !(currentCategory && currentCategory.id === cat.id)) return; %>
+        <a href="/shop?category=<%= cat.slug %>" class="lux-chip <%= currentCategory && currentCategory.id === cat.id ? 'is-active' : '' %>"><%= cat.name %></a>
+      <% }); %>
+    </div>
+  </div>
 
-        <!-- Products -->
-        <div class="shop-content">
-          <div class="shop-toolbar">
-            <p class="results-count"><%= products.length %> product<%= products.length !== 1 ? 's' : '' %> found</p>
-          </div>
-
-          <% if (products.length === 0) { %>
-            <div class="empty-state">
-              <i class="fas fa-gem"></i>
-              <h3>No products found</h3>
-              <p>We're adding new pieces to this collection soon. Stay tuned!</p>
-              <a href="/shop" class="btn btn-primary">Browse All</a>
-            </div>
-          <% } else { %>
-            <div class="products-grid">
-              <% products.forEach(function(product) { %>
-                <div class="product-card">
-                  <a href="/product/<%= product.slug %>" class="product-image">
-                    <% if (product.primary_image) { %>
-                      <img src="<%= product.primary_thumb %>" alt="<%= product.name %>" loading="lazy" decoding="async" width="600" height="600">
-                    <% } else { %>
-                      <div class="product-placeholder"><i class="fas fa-gem"></i></div>
-                    <% } %>
-                  </a>
-                  <div class="product-info">
-                    <span class="product-category"><%= product.category_name %></span>
-                    <h3><a href="/product/<%= product.slug %>"><%= product.name %></a></h3>
-                    <div class="product-price">AED <%= product.price.toFixed(2) %></div>
-                    <button class="btn btn-add-cart" onclick="addToCart(<%= product.id %>)">
-                      <i class="fas fa-shopping-bag"></i> Add to Cart
-                    </button>
-                  </div>
-                </div>
-              <% }); %>
-            </div>
-          <% } %>
+  <section class="lux-section lux-shop">
+    <div class="lux-wrap">
+      <div class="lux-shop-bar">
+        <p><%= products.length %> piece<%= products.length !== 1 ? 's' : '' %></p>
+        <div class="lux-view-toggle" role="group" aria-label="Grid size">
+          <button type="button" data-cols="2" class="is-active" aria-label="Large photos"><i></i><i></i></button>
+          <button type="button" data-cols="3" aria-label="Small photos"><i></i><i></i><i></i></button>
         </div>
       </div>
+
+      <% if (products.length === 0) { %>
+        <div class="lux-empty">
+          <h3>New pieces coming soon</h3>
+          <p>We're adding to this collection. In the meantime, explore everything else.</p>
+          <a href="/shop" class="lux-btn lux-btn-solid">Browse all</a>
+        </div>
+      <% } else { %>
+        <div class="lux-grid lux-grid-shop" id="shopGrid">
+          <% products.forEach(function(product) { %>
+            <%- include('partials/product-card', { p: product, showPrice: true }) %>
+          <% }); %>
+        </div>
+      <% } %>
     </div>
   </section>
 

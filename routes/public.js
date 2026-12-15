@@ -3,15 +3,28 @@ const router = express.Router();
 const { getPool } = require('../database/db');
 const { THUMB_VERSION } = require('../utils/imageStore');
 
+// Categories with a cover photo (the primary image of their newest featured
+// product, else newest product) and the number of in-stock products, for the
+// home page category tiles. Empty categories are left out of the tiles.
+const CATEGORIES_WITH_COVER = `
+  SELECT c.*,
+    (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.in_stock = 1)::int AS product_count,
+    (SELECT CASE WHEN pi.thumb_path IS NOT NULL AND pi.thumb_version >= 2 THEN pi.thumb_path ELSE '/img/thumb/' || pi.id || '?v=2' END
+       FROM products p JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = 1
+      WHERE p.category_id = c.id AND p.in_stock = 1
+      ORDER BY p.featured DESC, p.created_at DESC LIMIT 1) AS cover_thumb
+  FROM categories c ORDER BY c.display_order`;
+
 // Home page
 router.get('/', async (req, res, next) => {
   try {
     const pool = getPool();
-    const categories = (await pool.query('SELECT * FROM categories ORDER BY display_order')).rows;
+    const categories = (await pool.query(CATEGORIES_WITH_COVER)).rows;
     const featuredProducts = (await pool.query(`
       SELECT p.*, c.name as category_name, c.slug as category_slug,
       (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
-      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb,
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 0 ORDER BY display_order LIMIT 1) as hover_thumb
       FROM products p
       JOIN categories c ON p.category_id = c.id
       WHERE p.featured = 1 AND p.in_stock = 1
@@ -21,7 +34,8 @@ router.get('/', async (req, res, next) => {
     const newArrivals = (await pool.query(`
       SELECT p.*, c.name as category_name, c.slug as category_slug,
       (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
-      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb,
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 0 ORDER BY display_order LIMIT 1) as hover_thumb
       FROM products p
       JOIN categories c ON p.category_id = c.id
       WHERE p.new_arrival = 1 AND p.in_stock = 1
@@ -44,7 +58,7 @@ router.get('/', async (req, res, next) => {
 router.get('/shop', async (req, res, next) => {
   try {
     const pool = getPool();
-    const categories = (await pool.query('SELECT * FROM categories ORDER BY display_order')).rows;
+    const categories = (await pool.query(CATEGORIES_WITH_COVER)).rows;
     const categorySlug = req.query.category;
     let products;
     let currentCategory = null;
@@ -55,7 +69,8 @@ router.get('/shop', async (req, res, next) => {
         products = (await pool.query(`
           SELECT p.*, c.name as category_name, c.slug as category_slug,
           (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
-      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb,
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 0 ORDER BY display_order LIMIT 1) as hover_thumb
           FROM products p
           JOIN categories c ON p.category_id = c.id
           WHERE p.category_id = $1 AND p.in_stock = 1
@@ -68,7 +83,8 @@ router.get('/shop', async (req, res, next) => {
       products = (await pool.query(`
         SELECT p.*, c.name as category_name, c.slug as category_slug,
         (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
-      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb,
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 0 ORDER BY display_order LIMIT 1) as hover_thumb
         FROM products p
         JOIN categories c ON p.category_id = c.id
         WHERE p.in_stock = 1
@@ -114,7 +130,8 @@ router.get('/product/:slug', async (req, res, next) => {
     const relatedProducts = (await pool.query(`
       SELECT p.*,
       (SELECT image_path FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_image,
-      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 1 LIMIT 1) as primary_thumb,
+      (SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END FROM product_images WHERE product_id = p.id AND is_primary = 0 ORDER BY display_order LIMIT 1) as hover_thumb
       FROM products p
       WHERE p.category_id = $1 AND p.id != $2 AND p.in_stock = 1
       ORDER BY RANDOM()

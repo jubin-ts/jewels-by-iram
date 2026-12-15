@@ -2,67 +2,104 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title><%= title %></title>
   <meta name="description" content="Jewels by Iram - Luxury Anti-Tarnish Jewelry. Premium bracelets, bangles, rings, necklaces, earrings, anklets, nose pins, hip chains & gift hampers for women, men and kids. Delivery all over UAE.">
+  <meta name="theme-color" content="#faf6f0">
   <meta name="csrf-token" content="<%= csrfToken %>">
   <link rel="icon" type="image/jpeg" href="/images/logo.jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preconnect" href="https://jthke6yldyoaz15t.public.blob.vercel-storage.com" crossorigin>
   <link rel="stylesheet" href="/css/style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/premium.css?v=1">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
-<body>
-  <!-- Top Bar -->
-  <div class="top-bar">
-    <div class="container">
-      <div class="top-bar-content">
-        <span><i class="fas fa-shipping-fast"></i> All Over UAE Delivery Available</span>
-        <span><i class="fas fa-gem"></i> Anti-Tarnish Jewelry</span>
-      </div>
+<body class="lux">
+  <!-- Announcement ribbon -->
+  <div class="announce" aria-label="Store information">
+    <div class="announce-track">
+      <% for (let i = 0; i < 2; i++) { %>
+      <span>Anti-tarnish jewellery</span><span class="dot">✦</span>
+      <span>Delivery all over the UAE</span><span class="dot">✦</span>
+      <span>Free delivery over AED 150</span><span class="dot">✦</span>
+      <span>Order on WhatsApp +971 56 971 3569</span><span class="dot">✦</span>
+      <% } %>
     </div>
   </div>
 
   <!-- Navigation -->
-  <nav class="navbar" id="navbar">
-    <div class="container">
-      <a href="/" class="logo">
-        <img src="/images/logo.jpeg" alt="Jewels by Iram" class="logo-img">
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
-        <span></span>
-        <span></span>
-        <span></span>
+  <header class="lux-header" id="navbar">
+    <div class="lux-header-inner">
+      <button class="lux-menu-btn" id="navToggle" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span>
       </button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="/" class="nav-link">Home</a></li>
-        <li><a href="/shop" class="nav-link">Shop</a></li>
-        <li class="dropdown">
-          <a href="/shop" class="nav-link">Categories <i class="fas fa-chevron-down"></i></a>
-          <ul class="dropdown-menu">
-            <li><a href="/shop?category=bracelets">Bracelets</a></li>
-            <li><a href="/shop?category=bangles">Bangles</a></li>
-            <li><a href="/shop?category=rings">Rings</a></li>
-            <li><a href="/shop?category=necklaces">Necklaces</a></li>
-            <li><a href="/shop?category=earrings">Earrings</a></li>
-            <li><a href="/shop?category=anklets">Anklets</a></li>
-            <li><a href="/shop?category=nose-pins">Nose Pins</a></li>
-            <li><a href="/shop?category=hip-chain">Hip Chain</a></li>
-            <li><a href="/shop?category=gift-hampers">Gift Hampers</a></li>
-            <li><a href="/shop?category=kids-jewellery">Kids Jewellery</a></li>
-            <li><a href="/shop?category=mens-jewellery">Men's Jewellery</a></li>
-          </ul>
-        </li>
-        <li><a href="/about" class="nav-link">About</a></li>
-        <li><a href="/contact" class="nav-link">Contact</a></li>
-      </ul>
-      <div class="nav-actions">
-        <a href="/cart" class="cart-icon">
-          <i class="fas fa-shopping-bag"></i>
-          <span class="cart-badge" id="cartBadge"><%= cartCount %></span>
-        </a>
+
+      <nav class="lux-nav lux-nav-left" aria-label="Main">
+        <a href="/shop">Shop All</a>
+        <div class="lux-dd">
+          <a href="/shop">Collections <i class="fas fa-chevron-down"></i></a>
+          <div class="lux-dd-panel">
+            <a href="/shop?category=necklaces">Necklaces</a>
+            <a href="/shop?category=earrings">Earrings</a>
+            <a href="/shop?category=rings">Rings</a>
+            <a href="/shop?category=bracelets">Bracelets</a>
+            <a href="/shop?category=bangles">Bangles</a>
+            <a href="/shop?category=anklets">Anklets</a>
+            <a href="/shop?category=nose-pins">Nose Pins</a>
+            <a href="/shop?category=hip-chain">Hip Chains</a>
+            <a href="/shop?category=gift-hampers">Gift Hampers</a>
+            <a href="/shop?category=kids-jewellery">Kids</a>
+            <a href="/shop?category=mens-jewellery">Men</a>
+          </div>
+        </div>
+        <a href="/#new-arrivals">New In</a>
+      </nav>
+
+      <a href="/" class="lux-brand" aria-label="Jewels by Iram home">
+        <img src="/images/logo.jpeg" alt="" class="lux-brand-mark" width="40" height="40">
+        <span class="lux-brand-word">Jewels <em>by</em> Iram</span>
+      </a>
+
+      <nav class="lux-nav lux-nav-right" aria-label="Secondary">
+        <a href="/about">Our Story</a>
+        <a href="/contact">Contact</a>
+      </nav>
+
+      <a href="/cart" class="lux-bag" aria-label="Shopping bag">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span class="cart-badge" id="cartBadge" style="<%= cartCount > 0 ? '' : 'display:none' %>"><%= cartCount %></span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Mobile menu -->
+  <div class="lux-drawer" id="navLinks" aria-hidden="true">
+    <div class="lux-drawer-inner">
+      <a href="/shop" class="lux-drawer-big">Shop All</a>
+      <a href="/#new-arrivals" class="lux-drawer-big">New In</a>
+      <p class="lux-drawer-label">Collections</p>
+      <div class="lux-drawer-grid">
+        <a href="/shop?category=necklaces">Necklaces</a>
+        <a href="/shop?category=earrings">Earrings</a>
+        <a href="/shop?category=rings">Rings</a>
+        <a href="/shop?category=bracelets">Bracelets</a>
+        <a href="/shop?category=bangles">Bangles</a>
+        <a href="/shop?category=anklets">Anklets</a>
+        <a href="/shop?category=nose-pins">Nose Pins</a>
+        <a href="/shop?category=hip-chain">Hip Chains</a>
+        <a href="/shop?category=gift-hampers">Gift Hampers</a>
+        <a href="/shop?category=kids-jewellery">Kids</a>
+        <a href="/shop?category=mens-jewellery">Men</a>
+      </div>
+      <div class="lux-drawer-foot">
+        <a href="/about">Our Story</a>
+        <a href="/contact">Contact</a>
+        <a href="https://www.instagram.com/jewels_by_iram.ae" target="_blank" rel="noopener noreferrer"><i class="fab fa-instagram"></i> Instagram</a>
+        <a href="https://wa.me/971569713569" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i> WhatsApp</a>
       </div>
     </div>
-  </nav>
+  </div>
+  <main id="main">
