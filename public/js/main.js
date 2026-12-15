@@ -143,37 +143,58 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!track || !cards.length) return;
     section.classList.add('is-pinned');
     track.removeAttribute('data-drag-scroll');
-    var distance = 0;
+    var distance = 0, sectionTop = 0, scrollSpan = 1, viewW = window.innerWidth;
+    var cardCentres = [];
+    var target = 0, current = 0, running = false;
+
+    // Layout is read only here (on load / width change), never while scrolling.
     var measure = function () {
       track.style.transform = 'none';
+      viewW = window.innerWidth;
       distance = Math.max(0, track.scrollWidth - track.parentElement.clientWidth);
-      // Extra page height equal to the sideways distance, so one screen of
-      // scrolling down moves the row one screen across.
       section.style.height = (pin.clientHeight + distance) + 'px';
-      update();
-    };
-    var hTick = false;
-    var update = function () {
-      var rect = section.getBoundingClientRect();
-      var total = section.offsetHeight - pin.clientHeight;
-      var p = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0;
-      track.style.transform = 'translate3d(' + (-distance * p).toFixed(1) + 'px,0,0)';
-      if (bar) bar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
-      if (indexEl) {
-        indexEl.textContent = String(1 + Math.round(p * (counted - 1))).padStart(2, '0');
-      }
-      // Slight zoom-out on each photo as it travels across the screen
-      var vw = window.innerWidth;
-      cards.forEach(function (c) {
+      sectionTop = section.getBoundingClientRect().top + window.scrollY;
+      scrollSpan = Math.max(1, section.offsetHeight - pin.clientHeight);
+      var trackLeft = track.getBoundingClientRect().left;
+      cardCentres = Array.prototype.map.call(cards, function (c) {
         var r = c.getBoundingClientRect();
-        var centre = (r.left + r.width / 2) / vw;
-        var s = 1 + Math.min(0.1, Math.abs(centre - 0.5) * 0.14);
-        c.style.setProperty('--s', s.toFixed(3));
+        return r.left - trackLeft + r.width / 2 + trackLeft;
       });
-      hTick = false;
+      target = readProgress();
+      current = target;
+      render();
+    };
+    var readProgress = function () {
+      return Math.min(1, Math.max(0, (window.scrollY - sectionTop) / scrollSpan));
+    };
+    var lastIndex = -1;
+    var render = function () {
+      var x = -distance * current;
+      track.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+      if (bar) bar.style.transform = 'scaleX(' + current.toFixed(4) + ')';
+      if (indexEl) {
+        var n = 1 + Math.round(current * (counted - 1));
+        if (n !== lastIndex) { indexEl.textContent = String(n).padStart(2, '0'); lastIndex = n; }
+      }
+      // Gentle zoom-out as each photo nears the centre of the screen
+      for (var k = 0; k < cards.length; k++) {
+        var centre = (cardCentres[k] + x) / viewW;
+        var sc = 1 + Math.min(0.1, Math.abs(centre - 0.5) * 0.14);
+        cards[k].style.setProperty('--s', sc.toFixed(4));
+      }
+    };
+    // Each frame moves a fraction of the way to where the scroll says it should
+    // be, so the row glides and settles instead of jumping with every scroll tick.
+    var tick = function () {
+      var diff = target - current;
+      if (Math.abs(diff) < 0.0004) { current = target; render(); running = false; return; }
+      current += diff * 0.14;
+      render();
+      requestAnimationFrame(tick);
     };
     window.addEventListener('scroll', function () {
-      if (!hTick) { requestAnimationFrame(update); hTick = true; }
+      target = readProgress();
+      if (!running) { running = true; requestAnimationFrame(tick); }
     }, { passive: true });
     // Phones fire resize when the address bar slides in/out; only re-measure
     // when the width really changes, so the page does not jump.

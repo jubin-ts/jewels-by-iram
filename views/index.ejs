@@ -42,7 +42,12 @@
   </div>
 
   <!-- Categories: pinned section whose row of photos glides sideways as you scroll down -->
-  <% const tiles = categories.filter(c => c.cover_thumb); %>
+  <%
+    // Every category is shown. Categories without products yet get a styled
+    // photo from the site's own images where one fits, else a text tile.
+    const fallbackCovers = { 'kids-jewellery': '/images/site/kid-anklet-sm.webp' };
+    const tiles = categories.map(c => Object.assign({}, c, { cover: c.cover_thumb || fallbackCovers[c.slug] || null }));
+  %>
   <% if (tiles.length) { %>
   <section class="lux-hscroll" id="collections" data-hscroll>
     <div class="lux-hscroll-pin">
@@ -57,11 +62,15 @@
         <div class="lux-hscroll-track lux-cat-rail" data-drag-scroll>
           <% tiles.forEach(function(cat, i) { %>
             <a href="/shop?category=<%= cat.slug %>" class="lux-cat">
-              <span class="lux-cat-img"><img src="<%= cat.cover_thumb %>" alt="<%= cat.name %>" loading="<%= i < 4 ? 'eager' : 'lazy' %>" decoding="async" width="720" height="900"></span>
+              <% if (cat.cover) { %>
+                <span class="lux-cat-img"><img src="<%= cat.cover %>" alt="<%= cat.name %>" loading="<%= i < 4 ? 'eager' : 'lazy' %>" decoding="async" width="720" height="900"></span>
+              <% } else { %>
+                <span class="lux-cat-img lux-cat-text"><span><%= cat.name %></span></span>
+              <% } %>
               <span class="lux-cat-meta">
                 <span class="lux-cat-num"><%= String(i + 1).padStart(2, '0') %></span>
                 <span class="lux-cat-name"><%= cat.name %></span>
-                <span class="lux-cat-count"><%= cat.product_count %> pieces</span>
+                <span class="lux-cat-count"><%= cat.product_count ? cat.product_count + (cat.product_count === 1 ? ' piece' : ' pieces') : 'Coming soon' %></span>
               </span>
             </a>
           <% }); %>
