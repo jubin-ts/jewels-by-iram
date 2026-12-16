@@ -357,12 +357,31 @@ router.post('/optimize-images/run', requireAdmin, validateCsrf, async (req, res,
   }
 });
 
+// Order lines with a photo: the one saved when the order was placed, or for
+// older orders the product's current main photo. Also the product's slug and
+// large photo so the admin can open it.
+const ORDER_ITEMS_WITH_PHOTO = `
+  SELECT oi.*, p.slug,
+    COALESCE(oi.image_path,
+      (SELECT CASE WHEN pi.thumb_path IS NOT NULL AND pi.thumb_version >= 2 THEN pi.thumb_path ELSE '/img/thumb/' || pi.id || '?v=2' END
+         FROM product_images pi WHERE pi.product_id = oi.product_id ORDER BY pi.is_primary DESC, pi.display_order LIMIT 1)) AS photo,
+    (SELECT CASE WHEN pi.optimized = 1 THEN pi.image_path ELSE '/img/full/' || pi.id END
+       FROM product_images pi WHERE pi.product_id = oi.product_id ORDER BY pi.is_primary DESC, pi.display_order LIMIT 1) AS photo_large
+  FROM order_items oi
+  LEFT JOIN products p ON p.id = oi.product_id`;
+
 // Admin orders
 router.get('/orders', requireAdmin, async (req, res, next) => {
   try {
     const pool = getPool();
     const orders = (await pool.query('SELECT * FROM orders ORDER BY created_at DESC')).rows;
-    res.render('admin/orders', { title: 'Manage Orders', orders });
+    // Photos for every order line, grouped by order, for the thumbnail strip
+    const lines = orders.length
+      ? (await pool.query(ORDER_ITEMS_WITH_PHOTO + ' WHERE oi.order_id = ANY($1::int[]) ORDER BY oi.id', [orders.map(o => o.id)])).rows
+      : [];
+    const itemsByOrder = {};
+    for (const line of lines) (itemsByOrder[line.order_id] = itemsByOrder[line.order_id] || []).push(line);
+    res.render('admin/orders', { title: 'Manage Orders', orders, itemsByOrder });
   } catch (err) {
     next(err);
   }
@@ -394,7 +413,7 @@ router.get('/orders/:id', requireAdmin, async (req, res, next) => {
     if (!order) {
       return res.redirect('/admin/orders');
     }
-    const items = (await pool.query('SELECT * FROM order_items WHERE order_id = $1', [order.id])).rows;
+    const items = (await pool.query(ORDER_ITEMS_WITH_PHOTO + ' WHERE oi.order_id = $1 ORDER BY oi.id', [order.id])).rows;
     res.render('admin/order-detail', { title: `Order ${order.order_number}`, order, items });
   } catch (err) {
     next(err);

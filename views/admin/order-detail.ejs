@@ -41,7 +41,21 @@
                 <tbody>
                   <% items.forEach(function(item) { %>
                     <tr>
-                      <td><%= item.product_name %></td>
+                      <td>
+                        <div class="oi-product">
+                          <% if (item.photo) { %>
+                            <button type="button" class="oi-photo" onclick="openPhoto('<%= item.photo_large || item.photo %>', '<%= item.product_name.replace(/'/g, '') %>')" aria-label="View larger photo of <%= item.product_name %>">
+                              <img src="<%= item.photo %>" alt="<%= item.product_name %>" loading="lazy" onerror="this.outerHTML='<i class=&quot;far fa-image&quot;></i>'">
+                            </button>
+                          <% } else { %>
+                            <span class="oi-photo oi-nophoto"><i class="far fa-image"></i></span>
+                          <% } %>
+                          <div>
+                            <strong><%= item.product_name %></strong>
+                            <% if (item.slug) { %><br><a href="/product/<%= item.slug %>" target="_blank" class="oi-link">View product <i class="fas fa-external-link-alt"></i></a><% } %>
+                          </div>
+                        </div>
+                      </td>
                       <td><%= item.quantity %></td>
                       <td>AED <%= item.price.toFixed(2) %></td>
                       <td>AED <%= (item.price * item.quantity).toFixed(2) %></td>
@@ -76,7 +90,39 @@
           </div>
         </div>
 
+        <div class="oi-lightbox" id="oiLightbox" onclick="closePhoto(event)">
+          <button type="button" class="oi-close" aria-label="Close">&times;</button>
+          <img id="oiLightboxImg" alt="">
+          <p id="oiLightboxName"></p>
+        </div>
+
+        <style>
+          .oi-product { display: flex; align-items: center; gap: 14px; }
+          .oi-photo { flex: 0 0 auto; width: 84px; height: 84px; padding: 0; border: 1px solid #e6dccd; border-radius: 8px; overflow: hidden; background: #f6f1ea; cursor: zoom-in; display: flex; align-items: center; justify-content: center; color: #b9a98f; font-size: 22px; }
+          .oi-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+          .oi-photo:hover img { transform: scale(1.06); }
+          .oi-nophoto { cursor: default; }
+          .oi-link { font-size: 12px; color: #8f6c3a; }
+          .oi-lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(20,15,10,.86); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 30px; }
+          .oi-lightbox.open { display: flex; }
+          .oi-lightbox img { max-width: min(92vw, 900px); max-height: 80vh; object-fit: contain; border-radius: 6px; background: #fff; }
+          .oi-lightbox p { color: #f4ece0; margin-top: 14px; font-size: 15px; }
+          .oi-close { position: absolute; top: 16px; right: 22px; background: none; border: 0; color: #fff; font-size: 38px; cursor: pointer; line-height: 1; }
+          @media (max-width: 600px) { .oi-photo { width: 64px; height: 64px; } }
+        </style>
+
         <script>
+          function openPhoto(src, name) {
+            document.getElementById('oiLightboxImg').src = src;
+            document.getElementById('oiLightboxName').textContent = name;
+            document.getElementById('oiLightbox').classList.add('open');
+          }
+          function closePhoto(e) {
+            if (e.target.id === 'oiLightboxImg') return;
+            document.getElementById('oiLightbox').classList.remove('open');
+          }
+          document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.getElementById('oiLightbox').classList.remove('open'); });
+
           function updateStatus(orderId) {
             const status = document.getElementById('orderStatus').value;
             fetch('/admin/orders/update-status/' + orderId, {

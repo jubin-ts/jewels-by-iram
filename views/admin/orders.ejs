@@ -12,6 +12,7 @@
               <thead>
                 <tr>
                   <th>Order #</th>
+                  <th>Items</th>
                   <th>Customer</th>
                   <th>Phone</th>
                   <th>City</th>
@@ -26,6 +27,18 @@
                 <% orders.forEach(function(order) { %>
                   <tr>
                     <td><strong><%= order.order_number %></strong></td>
+                    <td>
+                      <% const lines = (itemsByOrder[order.id] || []); %>
+                      <a href="/admin/orders/<%= order.id %>" class="oi-strip" title="<%= lines.map(l => l.product_name + ' x' + l.quantity).join(', ') %>">
+                        <% lines.slice(0, 3).forEach(function(l) { %>
+                          <span class="oi-thumb">
+                            <% if (l.photo) { %><img src="<%= l.photo %>" alt="<%= l.product_name %>" loading="lazy" onerror="this.outerHTML='<i class=&quot;far fa-image&quot;></i>'"><% } else { %><i class="far fa-image"></i><% } %>
+                            <% if (l.quantity > 1) { %><em>x<%= l.quantity %></em><% } %>
+                          </span>
+                        <% }); %>
+                        <% if (lines.length > 3) { %><span class="oi-thumb oi-more">+<%= lines.length - 3 %></span><% } %>
+                      </a>
+                    </td>
                     <td><%= order.customer_name %></td>
                     <td><a href="tel:<%= order.customer_phone %>"><%= order.customer_phone %></a></td>
                     <td><%= order.city %></td>
@@ -65,4 +78,11 @@
           }
         </script>
 
+<style>
+  .oi-strip { display: flex; gap: 6px; align-items: center; }
+  .oi-thumb { position: relative; width: 52px; height: 52px; border-radius: 6px; overflow: hidden; border: 1px solid #e6dccd; background: #f6f1ea; display: flex; align-items: center; justify-content: center; color: #b9a98f; flex: 0 0 auto; }
+  .oi-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .oi-thumb em { position: absolute; right: 2px; bottom: 2px; background: rgba(34,28,23,.85); color: #fff; font-style: normal; font-size: 10px; padding: 0 4px; border-radius: 3px; }
+  .oi-more { font-size: 12px; font-weight: 600; color: #4a4038; }
+</style>
 <%- include('partials/admin-footer') %>

@@ -118,10 +118,17 @@ router.post('/checkout', async (req, res, next) => {
       orderId = orderResult.rows[0].id;
 
       for (const item of req.session.cart) {
+        // Keep a photo with the order line so the item can be recognised in
+        // the admin panel even if the product's photos change later.
+        const photo = (await client.query(
+          `SELECT CASE WHEN thumb_path IS NOT NULL AND thumb_version >= 2 THEN thumb_path ELSE '/img/thumb/' || id || '?v=2' END AS photo
+             FROM product_images WHERE product_id = $1 ORDER BY is_primary DESC, display_order LIMIT 1`,
+          [item.productId]
+        )).rows[0];
         await client.query(`
-          INSERT INTO order_items (order_id, product_id, product_name, quantity, price)
-          VALUES ($1, $2, $3, $4, $5)
-        `, [orderId, item.productId, item.name, item.quantity, item.price]);
+          INSERT INTO order_items (order_id, product_id, product_name, quantity, price, image_path)
+          VALUES ($1, $2, $3, $4, $5, $6)
+        `, [orderId, item.productId, item.name, item.quantity, item.price, (photo && photo.photo) || item.image || null]);
       }
 
       await client.query('COMMIT');
@@ -140,8 +147,15 @@ router.post('/checkout', async (req, res, next) => {
     whatsappMsg += `*Address:* ${address}, ${city}\n`;
     whatsappMsg += `*Order Type:* ${orderType || 'Retail'}\n\n`;
     whatsappMsg += `*Items:*\n`;
+    // A product link under each item: WhatsApp shows its photo as a preview,
+    // so the piece can be recognised straight from the chat.
+    const slugRows = (await pool.query('SELECT id, slug FROM products WHERE id = ANY($1::int[])',
+      [req.session.cart.map(i => i.productId)])).rows;
+    const slugById = {};
+    for (const r of slugRows) slugById[r.id] = r.slug;
     for (const item of req.session.cart) {
       whatsappMsg += `• ${item.name} x${item.quantity} - AED ${(item.price * item.quantity).toFixed(2)}\n`;
+      if (slugById[item.productId]) whatsappMsg += `  https://jewelsbyiram.ae/product/${slugById[item.productId]}\n`;
     }
     whatsappMsg += `\n*Total: AED ${totalAmount.toFixed(2)}*`;
     if (notes) whatsappMsg += `\n\n*Notes:* ${notes}`;
