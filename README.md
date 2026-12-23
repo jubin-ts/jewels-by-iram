@@ -105,5 +105,4 @@ Access the admin panel at `/admin/login`
 | `SESSION_SECRET` | required in production | Session/cookie signing key - must be set to a fixed value in production, or every serverless cold start would generate its own and invalidate everyone else's sessions |
 | `POSTGRES_URL` | required | Postgres connection string, set automatically by the Vercel Postgres integration |
 | `BLOB_READ_WRITE_TOKEN` | optional | Vercel Blob token for product image uploads, set automatically once a Blob store is linked to the project. Falls back to local disk storage when unset (local dev only) |
-| `ZIINA_API_KEY` | optional | Enables the "Pay Online" checkout option |
 

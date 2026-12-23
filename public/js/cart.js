@@ -58,10 +58,11 @@ function renderCart(cart) {
   var cartSubtotal = document.getElementById('cartSubtotal');
   var cartTotal = document.getElementById('cartTotal');
   if (cartSubtotal) cartSubtotal.textContent = 'AED ' + total.toFixed(2);
-  if (cartTotal) cartTotal.textContent = 'AED ' + total.toFixed(2);
+  var fee = deliveryFeeFor(total);
+  if (cartTotal) cartTotal.textContent = 'AED ' + (total + fee).toFixed(2);
 
   var deliveryLabel = document.getElementById('cartDeliveryLabel');
-  if (deliveryLabel) deliveryLabel.textContent = total >= FREE_DELIVERY_THRESHOLD ? 'FREE' : '—';
+  if (deliveryLabel) deliveryLabel.textContent = fee > 0 ? 'AED ' + fee.toFixed(2) : 'FREE';
   renderFreeDeliveryMessage('freeDeliveryMsg', total);
 }
 

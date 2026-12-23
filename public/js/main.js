@@ -358,6 +358,10 @@ function escapeHtml(text) {
 
 // Free delivery threshold nudge, used on the cart and checkout pages
 var FREE_DELIVERY_THRESHOLD = 150;
+var DELIVERY_FEE = 14; // keep in step with utils/delivery.js
+function deliveryFeeFor(subtotal) {
+  return subtotal > 0 && subtotal < FREE_DELIVERY_THRESHOLD ? DELIVERY_FEE : 0;
+}
 
 function renderFreeDeliveryMessage(elementId, total) {
   var el = document.getElementById(elementId);

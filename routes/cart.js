@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getPool } = require('../database/db');
+const { deliveryFeeFor } = require('../utils/delivery');
 const { v4: uuidv4 } = require('uuid');
 
 // Get cart
@@ -103,7 +104,9 @@ router.post('/checkout', async (req, res, next) => {
     }
 
     const orderNumber = 'JBI-' + Date.now().toString(36).toUpperCase() + '-' + uuidv4().slice(0, 4).toUpperCase();
-    const totalAmount = req.session.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const subtotal = req.session.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const deliveryFee = deliveryFeeFor(subtotal);
+    const totalAmount = subtotal + deliveryFee;
 
     const client = await pool.connect();
     let orderId;
@@ -111,10 +114,10 @@ router.post('/checkout', async (req, res, next) => {
       await client.query('BEGIN');
 
       const orderResult = await client.query(`
-        INSERT INTO orders (order_number, customer_name, customer_phone, customer_email, customer_address, city, order_type, total_amount, notes)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        INSERT INTO orders (order_number, customer_name, customer_phone, customer_email, customer_address, city, order_type, total_amount, notes, delivery_fee)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         RETURNING id
-      `, [orderNumber, name, phone, email || '', address, city, orderType || 'retail', totalAmount, notes || '']);
+      `, [orderNumber, name, phone, email || '', address, city, orderType || 'retail', totalAmount, notes || '', deliveryFee]);
       orderId = orderResult.rows[0].id;
 
       for (const item of req.session.cart) {
@@ -157,7 +160,9 @@ router.post('/checkout', async (req, res, next) => {
       whatsappMsg += `• ${item.name} x${item.quantity} - AED ${(item.price * item.quantity).toFixed(2)}\n`;
       if (slugById[item.productId]) whatsappMsg += `  https://jewelsbyiram.ae/product/${slugById[item.productId]}\n`;
     }
-    whatsappMsg += `\n*Total: AED ${totalAmount.toFixed(2)}*`;
+    whatsappMsg += `\nSubtotal: AED ${subtotal.toFixed(2)}\n`;
+    whatsappMsg += `Delivery: ${deliveryFee > 0 ? 'AED ' + deliveryFee.toFixed(2) : 'FREE'}\n`;
+    whatsappMsg += `*Total: AED ${totalAmount.toFixed(2)}*`;
     if (notes) whatsappMsg += `\n\n*Notes:* ${notes}`;
 
     const whatsappUrl = `https://wa.me/971569713569?text=${encodeURIComponent(whatsappMsg)}`;
@@ -170,6 +175,8 @@ router.post('/checkout', async (req, res, next) => {
       orderId,
       orderNumber,
       whatsappUrl,
+      subtotal,
+      deliveryFee,
       total: totalAmount
     });
   } catch (err) {

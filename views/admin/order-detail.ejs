@@ -63,6 +63,16 @@
                   <% }); %>
                 </tbody>
                 <tfoot>
+                  <% if (order.delivery_fee !== null && order.delivery_fee !== undefined) { %>
+                  <tr>
+                    <td colspan="3">Subtotal</td>
+                    <td>AED <%= (order.total_amount - order.delivery_fee).toFixed(2) %></td>
+                  </tr>
+                  <tr>
+                    <td colspan="3">Delivery</td>
+                    <td><%= order.delivery_fee > 0 ? 'AED ' + order.delivery_fee.toFixed(2) : 'FREE' %></td>
+                  </tr>
+                  <% } %>
                   <tr>
                     <td colspan="3"><strong>Total</strong></td>
                     <td><strong>AED <%= order.total_amount.toFixed(2) %></strong></td>

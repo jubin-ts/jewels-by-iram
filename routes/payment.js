@@ -3,68 +3,8 @@ const router = express.Router();
 const { getPool } = require('../database/db');
 const { generateOrderPDF } = require('../utils/pdf');
 
-const ZIINA_API_URL = 'https://api-v2.ziina.com/api/payment_intent';
-
-// Create a payment intent and redirect to Ziina checkout
-router.post('/create', async (req, res) => {
-  const pool = getPool();
-  const { orderId } = req.body;
-
-  if (!orderId) {
-    return res.status(400).json({ error: 'Order ID is required' });
-  }
-
-  const order = (await pool.query('SELECT * FROM orders WHERE id = $1', [orderId])).rows[0];
-  if (!order) {
-    return res.status(404).json({ error: 'Order not found' });
-  }
-
-  const apiKey = process.env.ZIINA_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ error: 'Payment gateway not configured' });
-  }
-
-  const isTestMode = process.env.ZIINA_TEST_MODE === 'true';
-  const baseUrl = `${req.protocol}://${req.get('host')}`;
-
-  try {
-    const response = await fetch(ZIINA_API_URL, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        amount: Math.round(order.total_amount * 100), // Convert to base units (fils)
-        currency_code: 'AED',
-        message: `Payment for Order ${order.order_number}`,
-        success_url: `${baseUrl}/payment/success?order=${order.order_number}`,
-        cancel_url: `${baseUrl}/payment/cancel?order=${order.order_number}`,
-        failure_url: `${baseUrl}/payment/failure?order=${order.order_number}`,
-        test: isTestMode
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error('Ziina API error:', data);
-      return res.status(502).json({ error: 'Payment gateway error. Please try again.' });
-    }
-
-    // Store payment intent ID with the order
-    await pool.query('UPDATE orders SET payment_intent_id = $1, status = $2 WHERE id = $3', [data.id, 'payment_pending', order.id]);
-
-    res.json({
-      success: true,
-      redirectUrl: data.redirect_url,
-      paymentIntentId: data.id
-    });
-  } catch (error) {
-    console.error('Payment creation failed:', error);
-    res.status(500).json({ error: 'Failed to create payment. Please try again.' });
-  }
-});
+// Online payment with Ziina has been switched off; orders are placed via
+// WhatsApp. The pages below stay so links from earlier Ziina payments work.
 
 // Payment success callback
 router.get('/success', async (req, res, next) => {

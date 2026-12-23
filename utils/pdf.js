@@ -98,6 +98,18 @@ function generateOrderPDF(order, items, stream) {
     doc.moveTo(50, y - 3).lineTo(545, y - 3).strokeColor('#eee').stroke();
   });
 
+  // Delivery (recorded for orders placed after delivery charges were added)
+  if (order.delivery_fee !== null && order.delivery_fee !== undefined) {
+    y += 4;
+    doc.fontSize(9).font('Helvetica').fillColor('#555');
+    doc.text('Subtotal:', 370, y, { width: 80, align: 'right' });
+    doc.text(`AED ${(order.total_amount - order.delivery_fee).toFixed(2)}`, 460, y, { width: 80, align: 'right' });
+    y += 16;
+    doc.text('Delivery:', 370, y, { width: 80, align: 'right' });
+    doc.text(order.delivery_fee > 0 ? `AED ${order.delivery_fee.toFixed(2)}` : 'FREE', 460, y, { width: 80, align: 'right' });
+    y += 12;
+  }
+
   // Total
   y += 10;
   doc.moveTo(50, y).lineTo(545, y).strokeColor('#b8860b').stroke();
